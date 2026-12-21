@@ -1,68 +1,49 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# barcode – étiquettes ISBT 128
 
-## Available Scripts
+Application React + TypeScript qui génère les étiquettes ISBT 128 (International Society of Blood Transfusion) :
 
-In the project directory, you can run:
+- **étiquette de base 10 × 10** (4 quadrants, QR code, code SEC) ;
+- **étiquettes partielles 3 × 4** (variante code-barres DIN et variante QR code) ;
+- **étiquettes cryo** (deux parties).
 
-### `yarn start`
+Chaque étiquette existe en deux rendus :
 
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- **mode web** : aperçu HTML imprimable (bouton `PRINT`) ;
+- **mode zebra** : code **ZPL II** prêt à envoyer à une imprimante Zebra (203 dpi), avec aperçu de rendu, copie et téléchargement `.zpl`. Le bouton **Mode zebra** bascule d'un rendu à l'autre.
 
-The page will reload if you make edits.<br />
-You will also see any lint errors in the console.
+## Démarrer
 
-### `yarn test`
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
 
-Launches the test runner in the interactive watch mode.<br />
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Node.js 20.19 ou plus récent est requis.
 
-### `yarn build`
+| Script | Rôle |
+| --- | --- |
+| `npm run dev` | serveur de développement Vite |
+| `npm run build` | vérification TypeScript puis build de production dans `dist/` |
+| `npm test` | tests unitaires (Vitest + Testing Library) |
+| `npm run coverage` | tests avec couverture |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | vérification TypeScript seule |
 
-Builds the app for production to the `build` folder.<br />
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Structure
 
-The build is minified and the filenames include the hashes.<br />
-Your app is ready to be deployed!
+```
+src/
+  types/label.ts          modèle de données d'une étiquette
+  data/                   données de démonstration
+  utils/                  formatage (DIN, dates ISBT cyyjjjhhmm, textes partagés web/ZPL)
+  components/             étiquettes web (styled-components) et vue Zebra
+  zpl/                    générateur ZPL, formats d'étiquettes, logo biohazard en ^GFA, aperçu Labelary
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Les textes affichés sont calculés une seule fois dans `src/utils/labelText.ts` et réutilisés par l'aperçu web et par le ZPL : les deux rendus restent identiques.
 
-### `yarn eject`
+## Mode zebra
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
-
-### Analyzing the Bundle Size
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
-
-### Making a Progressive Web App
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
-
-### Advanced Configuration
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
-
-### Deployment
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
-
-### `yarn build` fails to minify
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+- Résolution : 203 dpi (8 points/mm). Les tailles d'étiquettes sont définies dans `src/zpl/labelFormats.ts` (base 95 × 95 mm, partielle 36 × 17 mm, cryo 90 × 35 mm, reprises de l'aperçu web) : adaptez-les à vos rouleaux si besoin.
+- Les données saisies sont échappées (`^FH`) pour que les caractères `^`, `~` et `\` ne cassent pas le ZPL.
+- L'aperçu image utilise l'API publique [Labelary](https://labelary.com). **Le code ZPL, données patient comprises, est alors envoyé à ce service.** Pour des données réelles, utilisez une instance interne en définissant `VITE_LABELARY_URL`, ou n'utilisez que le code ZPL (copie / téléchargement), qui ne quitte jamais le navigateur.
